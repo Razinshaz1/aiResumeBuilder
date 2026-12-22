@@ -526,6 +526,255 @@
   color: var(--color-text-muted);
 }
 
+/* Tag Input & Pill Chips (Skills + Project Tech Stack) */
+.skill-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skill-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tag-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  transition: border-color 120ms ease;
+}
+
+.tag-input:focus-within {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  line-height: 1.2;
+}
+
+.tag-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.tag-chip__remove:hover {
+  background-color: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.tag-input__field {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  padding: 2px 2px;
+}
+
+/* Loading spinner for Suggest Skills */
+.spin-icon {
+  animation: spin 750ms linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Collapsible Projects Accordion */
+.accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.accordion-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg);
+  overflow: hidden;
+}
+
+.accordion-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 6px 8px 6px 6px;
+  background-color: var(--color-surface-subtle);
+  border-bottom: 1px solid transparent;
+}
+
+.accordion-item__toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-item__toggle:hover {
+  color: var(--color-accent);
+}
+
+.accordion-item__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accordion-item__meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin-left: auto;
+  padding-right: 4px;
+  flex-shrink: 0;
+}
+
+.accordion-item__body {
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--color-bg);
+}
+
+/* Live Preview — Grouped Skill Pills & Project Cards (Strictly Monochrome B&W) */
+.preview-skill-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-skill-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preview-skill-group__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #333333;
+}
+
+.preview-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preview-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #111111;
+  background-color: #f4f4f4;
+  border: 1px solid #d4d4d4;
+  border-radius: var(--radius-pill);
+}
+
+.preview-project-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-project-card {
+  border: 1px solid #d4d4d4;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-project-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.preview-project-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.preview-project-icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #111111;
+  border: 1px solid #d4d4d4;
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+}
+
+.preview-project-icon-link:hover {
+  border-color: #000000;
+  background-color: #f4f4f4;
+}
+
 /* Minimal Black & White Resume Sheet (STRICTLY NO COLOR) */
 .resume-sheet {
   background-color: #ffffff;
@@ -958,6 +1207,11 @@
   .resume-template--modern .resume-header {
     background-color: #ffffff !important;
     padding: 0 0 16px 0 !important;
+  }
+
+  .preview-pill {
+    background-color: #ffffff !important;
+    border-color: #b5b5b5 !important;
   }
 
   .resume-section__heading {

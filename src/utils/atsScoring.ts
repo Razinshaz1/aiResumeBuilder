@@ -1,4 +1,4 @@
-import type { ResumeData } from '../types/resume';
+import { getAllSkills, type ResumeData } from '../types/resume';
 
 export interface AtsCheckResult {
   id: string;
@@ -74,7 +74,12 @@ export function calculateAtsScore(resume: ResumeData): AtsScoreReport {
   const summaryPassed = summaryWordCount >= 40 && summaryWordCount <= 120;
 
   const filledProjects = resume.projects.filter(
-    (p) => hasText(p.name) || hasText(p.stack) || hasText(p.link) || hasText(p.description)
+    (p) =>
+      hasText(p.title) ||
+      p.techStack.length > 0 ||
+      hasText(p.liveUrl) ||
+      hasText(p.githubUrl) ||
+      hasText(p.description)
   );
   const projectsPassed = filledProjects.length >= 2;
 
@@ -88,7 +93,7 @@ export function calculateAtsScore(resume: ResumeData): AtsScoreReport {
   );
   const experiencePassed = filledExperience.length >= 1;
 
-  const skillItems = parseSkills(resume.skills);
+  const skillItems = getAllSkills(resume.skills);
   const skillsPassed = skillItems.length >= 8;
 
   const hasLink = hasText(resume.links.github) || hasText(resume.links.linkedin);

@@ -1,5 +1,4 @@
-import type { ResumeData } from '../types/resume';
-import { parseSkills } from './atsScoring';
+import { SKILL_CATEGORY_META, type ResumeData } from '../types/resume';
 
 function hasText(value: string): boolean {
   return value.trim().length > 0;
@@ -27,7 +26,12 @@ export function getExportWarnings(data: ResumeData): ExportValidationResult {
       hasText(e.highlights)
   );
   const hasProject = data.projects.some(
-    (p) => hasText(p.name) || hasText(p.stack) || hasText(p.link) || hasText(p.description)
+    (p) =>
+      hasText(p.title) ||
+      p.techStack.length > 0 ||
+      hasText(p.liveUrl) ||
+      hasText(p.githubUrl) ||
+      hasText(p.description)
   );
 
   if (!hasExperience && !hasProject) {
@@ -119,14 +123,21 @@ export function formatResumeAsText(data: ResumeData): string {
 
   // Projects
   const filledProjects = data.projects.filter(
-    (p) => hasText(p.name) || hasText(p.stack) || hasText(p.link) || hasText(p.description)
+    (p) =>
+      hasText(p.title) ||
+      p.techStack.length > 0 ||
+      hasText(p.liveUrl) ||
+      hasText(p.githubUrl) ||
+      hasText(p.description)
   );
   if (filledProjects.length > 0) {
     const entries = filledProjects.map((proj) => {
       const lines: string[] = [];
-      const top = [proj.name.trim() || 'Project', proj.stack.trim()].filter(Boolean).join(' — ');
+      const stack = proj.techStack.join(', ');
+      const top = [proj.title.trim() || 'Project', stack].filter(Boolean).join(' — ');
       lines.push(top);
-      if (hasText(proj.link)) lines.push(proj.link.trim());
+      if (hasText(proj.liveUrl)) lines.push(`Live: ${proj.liveUrl.trim()}`);
+      if (hasText(proj.githubUrl)) lines.push(`GitHub: ${proj.githubUrl.trim()}`);
       if (hasText(proj.description)) {
         const descLines = proj.description
           .split('\n')
@@ -142,9 +153,11 @@ export function formatResumeAsText(data: ResumeData): string {
   }
 
   // Skills
-  const skillItems = parseSkills(data.skills);
-  if (skillItems.length > 0) {
-    blocks.push(`SKILLS\n${skillItems.join(', ')}`);
+  const skillLines = SKILL_CATEGORY_META.filter(
+    (cat) => data.skills[cat.key].length > 0
+  ).map((cat) => `${cat.label}: ${data.skills[cat.key].join(', ')}`);
+  if (skillLines.length > 0) {
+    blocks.push(`SKILLS\n${skillLines.join('\n')}`);
   }
 
   // Links

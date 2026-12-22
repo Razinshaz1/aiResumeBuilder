@@ -9,6 +9,7 @@ import {
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
   EMPTY_RESUME,
+  SUGGESTED_SKILLS,
   createEmptyEducation,
   createEmptyExperience,
   createEmptyProject,
@@ -19,6 +20,8 @@ import {
   type ResumeData,
   type ResumeLinks,
   type ResumeTemplate,
+  type SkillCategories,
+  type SkillCategoryKey,
 } from '../types/resume';
 
 export const RESUME_STORAGE_KEY = 'resumeBuilderData';
@@ -44,8 +47,12 @@ function cloneEmptyResume(): ResumeData {
     summary: EMPTY_RESUME.summary,
     education: EMPTY_RESUME.education.map((e) => ({ ...e })),
     experience: EMPTY_RESUME.experience.map((e) => ({ ...e })),
-    projects: EMPTY_RESUME.projects.map((p) => ({ ...p })),
-    skills: EMPTY_RESUME.skills,
+    projects: EMPTY_RESUME.projects.map((p) => ({ ...p, techStack: [...p.techStack] })),
+    skills: {
+      technical: [],
+      soft: [],
+      tools: [],
+    },
     links: { ...EMPTY_RESUME.links },
   };
 }
@@ -54,49 +61,122 @@ function asString(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function normalizeResumeData(raw: unknown): ResumeData {
+function dedupeStrings(items: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of items) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return dedupeStrings(value.map((v) => asString(v)));
+  }
+  if (typeof value === 'string') {
+    return dedupeStrings(value.split(','));
+  }
+  return [];
+}
+
+function normalizeSkills(raw: unknown): SkillCategories {
+  if (typeof raw === 'string') {
+    // Migrate legacy comma-separated skills string into Technical Skills
+    return {
+      technical: asStringArray(raw),
+      soft: [],
+      tools: [],
+    };
+  }
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Partial<SkillCategories>;
+    return {
+      technical: asStringArray(obj.technical),
+      soft: asStringArray(obj.soft),
+      tools: asStringArray(obj.tools),
+    };
+  }
+  return { technical: [], soft: [], tools: [] };
+}
+
+function normalizeProject(entry: unknown, idx: number): ProjectEntry {
+  const obj = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+  const legacyLink = asString(obj.link);
+  const githubUrl =
+    asString(obj.githubUrl) ||
+    (legacyLink.toLowerCase().includes('github.com') ? legacyLink : '');
+  const liveUrl =
+    asString(obj.liveUrl) ||
+    (legacyLink && !legacyLink.toLowerCase().includes('github.com') ? legacyLink : '');
+
+  return {
+    id: asString(obj.id) || `proj-restored-${idx}`,
+    title: asString(obj.title) || asString(obj.name),
+    description: asString(obj.description).slice(0, 200),
+    techStack: Array.isArray(obj.techStack)
+      ? asStringArray(obj.techStack)
+      : asStringArray(obj.stack),
+    liveUrl,
+    githubUrl,
+  };
+}
+
+export function normalizeResumeData(raw: unknown): ResumeData {
   if (!raw || typeof raw !== 'object') {
     return cloneEmptyResume();
   }
 
-  const obj = raw as Partial<ResumeData>;
-  const personal = obj.personal && typeof obj.personal === 'object' ? obj.personal : EMPTY_RESUME.personal;
-  const links = obj.links && typeof obj.links === 'object' ? obj.links : EMPTY_RESUME.links;
+  const obj = raw as Record<string, unknown>;
+  const personal = (obj.personal && typeof obj.personal === 'object'
+    ? obj.personal
+    : EMPTY_RESUME.personal) as Partial<PersonalInfo>;
+  const links = (obj.links && typeof obj.links === 'object'
+    ? obj.links
+    : EMPTY_RESUME.links) as Partial<ResumeLinks>;
 
+  const educationRaw = obj.education;
   const education =
-    Array.isArray(obj.education) && obj.education.length > 0
-      ? obj.education.map((entry, idx) => ({
-          id: asString(entry?.id) || `edu-restored-${idx}`,
-          school: asString(entry?.school),
-          degree: asString(entry?.degree),
-          field: asString(entry?.field),
-          dates: asString(entry?.dates),
-          location: asString(entry?.location),
-        }))
+    Array.isArray(educationRaw) && educationRaw.length > 0
+      ? educationRaw.map((entry, idx) => {
+          const e = (entry && typeof entry === 'object' ? entry : {}) as Partial<EducationEntry>;
+          return {
+            id: asString(e.id) || `edu-restored-${idx}`,
+            school: asString(e.school),
+            degree: asString(e.degree),
+            field: asString(e.field),
+            dates: asString(e.dates),
+            location: asString(e.location),
+          };
+        })
       : EMPTY_RESUME.education.map((e) => ({ ...e }));
 
+  const experienceRaw = obj.experience;
   const experience =
-    Array.isArray(obj.experience) && obj.experience.length > 0
-      ? obj.experience.map((entry, idx) => ({
-          id: asString(entry?.id) || `exp-restored-${idx}`,
-          company: asString(entry?.company),
-          role: asString(entry?.role),
-          dates: asString(entry?.dates),
-          location: asString(entry?.location),
-          highlights: asString(entry?.highlights),
-        }))
+    Array.isArray(experienceRaw) && experienceRaw.length > 0
+      ? experienceRaw.map((entry, idx) => {
+          const e = (entry && typeof entry === 'object' ? entry : {}) as Partial<ExperienceEntry>;
+          return {
+            id: asString(e.id) || `exp-restored-${idx}`,
+            company: asString(e.company),
+            role: asString(e.role),
+            dates: asString(e.dates),
+            location: asString(e.location),
+            highlights: asString(e.highlights),
+          };
+        })
       : EMPTY_RESUME.experience.map((e) => ({ ...e }));
 
-  const projects =
-    Array.isArray(obj.projects) && obj.projects.length > 0
-      ? obj.projects.map((entry, idx) => ({
-          id: asString(entry?.id) || `proj-restored-${idx}`,
-          name: asString(entry?.name),
-          stack: asString(entry?.stack),
-          link: asString(entry?.link),
-          description: asString(entry?.description),
-        }))
-      : EMPTY_RESUME.projects.map((p) => ({ ...p }));
+  const projectsRaw = obj.projects;
+  const projects = Array.isArray(projectsRaw)
+    ? projectsRaw.map((entry, idx) => normalizeProject(entry, idx))
+    : EMPTY_RESUME.projects.map((p) => ({ ...p, techStack: [...p.techStack] }));
 
   return {
     personal: {
@@ -109,7 +189,7 @@ function normalizeResumeData(raw: unknown): ResumeData {
     education,
     experience,
     projects,
-    skills: asString(obj.skills),
+    skills: normalizeSkills(obj.skills),
     links: {
       github: asString(links.github),
       linkedin: asString(links.linkedin),
@@ -134,7 +214,9 @@ interface ResumeContextValue {
   setTemplate: (template: ResumeTemplate) => void;
   updatePersonal: (patch: Partial<PersonalInfo>) => void;
   updateSummary: (summary: string) => void;
-  updateSkills: (skills: string) => void;
+  addSkill: (category: SkillCategoryKey, skill: string) => void;
+  removeSkill: (category: SkillCategoryKey, skill: string) => void;
+  applySuggestedSkills: () => void;
   updateLinks: (patch: Partial<ResumeLinks>) => void;
   addEducation: () => void;
   updateEducation: (id: string, patch: Partial<EducationEntry>) => void;
@@ -142,9 +224,11 @@ interface ResumeContextValue {
   addExperience: () => void;
   updateExperience: (id: string, patch: Partial<ExperienceEntry>) => void;
   removeExperience: (id: string) => void;
-  addProject: () => void;
+  addProject: () => ProjectEntry;
   updateProject: (id: string, patch: Partial<ProjectEntry>) => void;
   removeProject: (id: string) => void;
+  addProjectTech: (id: string, tag: string) => void;
+  removeProjectTech: (id: string, tag: string) => void;
   loadSampleData: () => void;
   clearResume: () => void;
 }
@@ -210,8 +294,43 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     setResume((prev) => ({ ...prev, summary }));
   }, []);
 
-  const updateSkills = useCallback((skills: string) => {
-    setResume((prev) => ({ ...prev, skills }));
+  const addSkill = useCallback((category: SkillCategoryKey, skill: string) => {
+    const trimmed = skill.trim();
+    if (!trimmed) return;
+    setResume((prev) => {
+      const existing = prev.skills[category];
+      if (existing.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+        return prev;
+      }
+      return {
+        ...prev,
+        skills: {
+          ...prev.skills,
+          [category]: [...existing, trimmed],
+        },
+      };
+    });
+  }, []);
+
+  const removeSkill = useCallback((category: SkillCategoryKey, skill: string) => {
+    setResume((prev) => ({
+      ...prev,
+      skills: {
+        ...prev.skills,
+        [category]: prev.skills[category].filter((item) => item !== skill),
+      },
+    }));
+  }, []);
+
+  const applySuggestedSkills = useCallback(() => {
+    setResume((prev) => ({
+      ...prev,
+      skills: {
+        technical: dedupeStrings([...prev.skills.technical, ...SUGGESTED_SKILLS.technical]),
+        soft: dedupeStrings([...prev.skills.soft, ...SUGGESTED_SKILLS.soft]),
+        tools: dedupeStrings([...prev.skills.tools, ...SUGGESTED_SKILLS.tools]),
+      },
+    }));
   }, []);
 
   const updateLinks = useCallback((patch: Partial<ResumeLinks>) => {
@@ -263,11 +382,13 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const addProject = useCallback(() => {
+  const addProject = useCallback((): ProjectEntry => {
+    const next = createEmptyProject();
     setResume((prev) => ({
       ...prev,
-      projects: [...prev.projects, createEmptyProject()],
+      projects: [...prev.projects, next],
     }));
+    return next;
   }, []);
 
   const updateProject = useCallback((id: string, patch: Partial<ProjectEntry>) => {
@@ -284,14 +405,44 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addProjectTech = useCallback((id: string, tag: string) => {
+    const trimmed = tag.trim();
+    if (!trimmed) return;
+    setResume((prev) => ({
+      ...prev,
+      projects: prev.projects.map((item) => {
+        if (item.id !== id) return item;
+        if (item.techStack.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+          return item;
+        }
+        return { ...item, techStack: [...item.techStack, trimmed] };
+      }),
+    }));
+  }, []);
+
+  const removeProjectTech = useCallback((id: string, tag: string) => {
+    setResume((prev) => ({
+      ...prev,
+      projects: prev.projects.map((item) =>
+        item.id === id
+          ? { ...item, techStack: item.techStack.filter((t) => t !== tag) }
+          : item
+      ),
+    }));
+  }, []);
+
   const loadSampleData = useCallback(() => {
     setResume({
       personal: { ...SAMPLE_RESUME.personal },
       summary: SAMPLE_RESUME.summary,
       education: SAMPLE_RESUME.education.map((e) => ({ ...e })),
       experience: SAMPLE_RESUME.experience.map((e) => ({ ...e })),
-      projects: SAMPLE_RESUME.projects.map((p) => ({ ...p })),
-      skills: SAMPLE_RESUME.skills,
+      projects: SAMPLE_RESUME.projects.map((p) => ({ ...p, techStack: [...p.techStack] })),
+      skills: {
+        technical: [...SAMPLE_RESUME.skills.technical],
+        soft: [...SAMPLE_RESUME.skills.soft],
+        tools: [...SAMPLE_RESUME.skills.tools],
+      },
       links: { ...SAMPLE_RESUME.links },
     });
   }, []);
@@ -309,7 +460,9 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
         setTemplate,
         updatePersonal,
         updateSummary,
-        updateSkills,
+        addSkill,
+        removeSkill,
+        applySuggestedSkills,
         updateLinks,
         addEducation,
         updateEducation,
@@ -320,6 +473,8 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
         addProject,
         updateProject,
         removeProject,
+        addProjectTech,
+        removeProjectTech,
         loadSampleData,
         clearResume,
       }}

@@ -27,10 +27,19 @@ export interface ExperienceEntry {
 
 export interface ProjectEntry {
   id: string;
-  name: string;
-  stack: string;
-  link: string;
+  title: string;
   description: string;
+  techStack: string[];
+  liveUrl: string;
+  githubUrl: string;
+}
+
+export type SkillCategoryKey = 'technical' | 'soft' | 'tools';
+
+export interface SkillCategories {
+  technical: string[];
+  soft: string[];
+  tools: string[];
 }
 
 export interface ResumeLinks {
@@ -44,8 +53,40 @@ export interface ResumeData {
   education: EducationEntry[];
   experience: ExperienceEntry[];
   projects: ProjectEntry[];
-  skills: string;
+  skills: SkillCategories;
   links: ResumeLinks;
+}
+
+export const SKILL_CATEGORY_META: {
+  key: SkillCategoryKey;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    key: 'technical',
+    label: 'Technical Skills',
+    placeholder: 'Type a skill and press Enter (e.g., TypeScript)',
+  },
+  {
+    key: 'soft',
+    label: 'Soft Skills',
+    placeholder: 'Type a skill and press Enter (e.g., Team Leadership)',
+  },
+  {
+    key: 'tools',
+    label: 'Tools & Technologies',
+    placeholder: 'Type a tool and press Enter (e.g., Docker)',
+  },
+];
+
+export const SUGGESTED_SKILLS: SkillCategories = {
+  technical: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'GraphQL'],
+  soft: ['Team Leadership', 'Problem Solving'],
+  tools: ['Git', 'Docker', 'AWS'],
+};
+
+export function getAllSkills(skills: SkillCategories): string[] {
+  return [...skills.technical, ...skills.soft, ...skills.tools];
 }
 
 export function createId(prefix: string): string {
@@ -77,10 +118,11 @@ export function createEmptyExperience(): ExperienceEntry {
 export function createEmptyProject(): ProjectEntry {
   return {
     id: createId('proj'),
-    name: '',
-    stack: '',
-    link: '',
+    title: '',
     description: '',
+    techStack: [],
+    liveUrl: '',
+    githubUrl: '',
   };
 }
 
@@ -115,13 +157,18 @@ export const EMPTY_RESUME: ResumeData = {
   projects: [
     {
       id: 'proj-initial',
-      name: '',
-      stack: '',
-      link: '',
+      title: '',
       description: '',
+      techStack: [],
+      liveUrl: '',
+      githubUrl: '',
     },
   ],
-  skills: '',
+  skills: {
+    technical: [],
+    soft: [],
+    tools: [],
+  },
   links: {
     github: '',
     linkedin: '',

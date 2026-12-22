@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, Loader2, Plus, Trash2 } from 'lucide-react';
 import { AppNav } from '../components/AppNav';
 import { AtsScoreCard } from '../components/AtsScoreCard';
 import { ResumeSheet } from '../components/ResumeSheet';
+import { TagInput } from '../components/TagInput';
 import { TemplateTabs } from '../components/TemplateTabs';
 import { useResume } from '../store/ResumeContext';
+import { SKILL_CATEGORY_META } from '../types/resume';
 import { calculateAtsScore } from '../utils/atsScoring';
 import { analyzeBullets } from '../utils/bulletGuidance';
 
@@ -37,7 +39,9 @@ export function BuilderPage() {
     setTemplate,
     updatePersonal,
     updateSummary,
-    updateSkills,
+    addSkill,
+    removeSkill,
+    applySuggestedSkills,
     updateLinks,
     addEducation,
     updateEducation,
@@ -48,9 +52,59 @@ export function BuilderPage() {
     addProject,
     updateProject,
     removeProject,
+    addProjectTech,
+    removeProjectTech,
     loadSampleData,
     clearResume,
   } = useResume();
+
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const suggestTimerRef = useRef<number | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>(() => {
+    const first = resume.projects[0];
+    return first ? { [first.id]: true } : {};
+  });
+
+  useEffect(() => {
+    return () => {
+      if (suggestTimerRef.current !== null) {
+        window.clearTimeout(suggestTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSuggestSkills = () => {
+    if (isSuggesting) return;
+    setIsSuggesting(true);
+    suggestTimerRef.current = window.setTimeout(() => {
+      applySuggestedSkills();
+      setIsSuggesting(false);
+      suggestTimerRef.current = null;
+    }, 1000);
+  };
+
+  const handleAddProject = () => {
+    const created = addProject();
+    setExpandedProjects((prev) => ({ ...prev, [created.id]: true }));
+  };
+
+  const toggleProject = (id: string) => {
+    setExpandedProjects((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleRemoveProject = (id: string) => {
+    removeProject(id);
+    setExpandedProjects((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const handleLoadSampleData = () => {
+    loadSampleData();
+    setExpandedProjects({ 'proj-sample-1': true });
+  };
 
   const atsReport = useMemo(() => calculateAtsScore(resume), [resume]);
 
@@ -77,7 +131,7 @@ export function BuilderPage() {
             <button type="button" className="btn" onClick={clearResume}>
               Clear
             </button>
-            <button type="button" className="btn btn-primary" onClick={loadSampleData}>
+            <button type="button" className="btn btn-primary" onClick={handleLoadSampleData}>
               <FileText size={15} aria-hidden="true" />
               <span>Load Sample Data</span>
             </button>
@@ -389,118 +443,194 @@ export function BuilderPage() {
             ))}
           </section>
 
-          {/* Projects */}
+          {/* Projects (Collapsible Accordion) */}
           <section className="form-section" aria-labelledby="sec-projects">
             <div className="form-section__header">
               <h2 className="form-section__title" id="sec-projects">
                 Projects
               </h2>
-              <button type="button" className="btn btn-sm" onClick={addProject}>
+              <button type="button" className="btn btn-sm" onClick={handleAddProject}>
                 <Plus size={14} aria-hidden="true" />
                 <span>Add Project</span>
               </button>
             </div>
 
-            {resume.projects.map((entry, idx) => (
-              <div key={entry.id} className="entry-card">
-                <div className="entry-card__head">
-                  <span className="entry-card__tag">Project {String(idx + 1).padStart(2, '0')}</span>
-                  {resume.projects.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost"
-                      onClick={() => removeProject(entry.id)}
-                      aria-label={`Remove project entry ${idx + 1}`}
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
+            {resume.projects.length === 0 ? (
+              <p className="field-hint">
+                No projects yet. Click &ldquo;Add Project&rdquo; to add an entry.
+              </p>
+            ) : (
+              <div className="accordion-list">
+                {resume.projects.map((entry, idx) => {
+                  const isOpen = Boolean(expandedProjects[entry.id]);
+                  const heading = entry.title.trim() || `Untitled Project ${idx + 1}`;
+                  const charCount = entry.description.length;
 
-                <div className="form-grid-2">
-                  <div className="field-group">
-                    <label className="field-label" htmlFor={`proj-name-${entry.id}`}>
-                      Project Name
-                    </label>
-                    <input
-                      id={`proj-name-${entry.id}`}
-                      type="text"
-                      className="input"
-                      placeholder="Project title"
-                      value={entry.name}
-                      onChange={(e) => updateProject(entry.id, { name: e.target.value })}
-                    />
-                  </div>
+                  return (
+                    <div key={entry.id} className="accordion-item">
+                      <div className="accordion-item__header">
+                        <button
+                          type="button"
+                          className="accordion-item__toggle"
+                          onClick={() => toggleProject(entry.id)}
+                          aria-expanded={isOpen}
+                          aria-controls={`proj-panel-${entry.id}`}
+                        >
+                          {isOpen ? (
+                            <ChevronDown size={15} aria-hidden="true" />
+                          ) : (
+                            <ChevronRight size={15} aria-hidden="true" />
+                          )}
+                          <span className="accordion-item__title">{heading}</span>
+                          {entry.techStack.length > 0 && (
+                            <span className="accordion-item__meta">
+                              {entry.techStack.length} tech
+                            </span>
+                          )}
+                        </button>
 
-                  <div className="field-group">
-                    <label className="field-label" htmlFor={`proj-stack-${entry.id}`}>
-                      Stack / Tools
-                    </label>
-                    <input
-                      id={`proj-stack-${entry.id}`}
-                      type="text"
-                      className="input"
-                      placeholder="React, TypeScript"
-                      value={entry.stack}
-                      onChange={(e) => updateProject(entry.id, { stack: e.target.value })}
-                    />
-                  </div>
-                </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => handleRemoveProject(entry.id)}
+                          aria-label={`Delete project ${heading}`}
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
 
-                <div className="field-group">
-                  <label className="field-label" htmlFor={`proj-link-${entry.id}`}>
-                    Link
-                  </label>
-                  <input
-                    id={`proj-link-${entry.id}`}
-                    type="text"
-                    className="input"
-                    placeholder="https://github.com/..."
-                    value={entry.link}
-                    onChange={(e) => updateProject(entry.id, { link: e.target.value })}
-                  />
-                </div>
+                      {isOpen && (
+                        <div className="accordion-item__body" id={`proj-panel-${entry.id}`}>
+                          <div className="field-group">
+                            <label className="field-label" htmlFor={`proj-title-${entry.id}`}>
+                              Project Title
+                            </label>
+                            <input
+                              id={`proj-title-${entry.id}`}
+                              type="text"
+                              className="input"
+                              placeholder="Project title"
+                              value={entry.title}
+                              onChange={(e) => updateProject(entry.id, { title: e.target.value })}
+                            />
+                          </div>
 
-                <div className="field-group">
-                  <label className="field-label" htmlFor={`proj-desc-${entry.id}`}>
-                    Description
-                  </label>
-                  <textarea
-                    id={`proj-desc-${entry.id}`}
-                    className="textarea"
-                    rows={3}
-                    style={{ minHeight: '80px' }}
-                    placeholder="Briefly describe what you built..."
-                    value={entry.description}
-                    onChange={(e) => updateProject(entry.id, { description: e.target.value })}
-                  />
-                  <BulletGuidance text={entry.description} idPrefix={`proj-${entry.id}`} />
-                </div>
+                          <div className="field-group">
+                            <label className="field-label" htmlFor={`proj-desc-${entry.id}`}>
+                              <span>Description</span>
+                              <span
+                                className="mono"
+                                style={{
+                                  fontWeight: 400,
+                                  textTransform: 'none',
+                                  color: charCount >= 200 ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                                }}
+                              >
+                                {charCount} / 200
+                              </span>
+                            </label>
+                            <textarea
+                              id={`proj-desc-${entry.id}`}
+                              className="textarea"
+                              rows={3}
+                              maxLength={200}
+                              style={{ minHeight: '84px' }}
+                              placeholder="Briefly describe what you built and the measurable outcome..."
+                              value={entry.description}
+                              onChange={(e) =>
+                                updateProject(entry.id, {
+                                  description: e.target.value.slice(0, 200),
+                                })
+                              }
+                            />
+                            <BulletGuidance text={entry.description} idPrefix={`proj-${entry.id}`} />
+                          </div>
+
+                          <TagInput
+                            id={`proj-tech-${entry.id}`}
+                            label={`Tech Stack (${entry.techStack.length})`}
+                            tags={entry.techStack}
+                            placeholder="Type a technology and press Enter (e.g., React)"
+                            onAdd={(tag) => addProjectTech(entry.id, tag)}
+                            onRemove={(tag) => removeProjectTech(entry.id, tag)}
+                          />
+
+                          <div className="form-grid-2">
+                            <div className="field-group">
+                              <label className="field-label" htmlFor={`proj-live-${entry.id}`}>
+                                Live URL (optional)
+                              </label>
+                              <input
+                                id={`proj-live-${entry.id}`}
+                                type="url"
+                                className="input"
+                                placeholder="https://your-project.com"
+                                value={entry.liveUrl}
+                                onChange={(e) =>
+                                  updateProject(entry.id, { liveUrl: e.target.value })
+                                }
+                              />
+                            </div>
+
+                            <div className="field-group">
+                              <label className="field-label" htmlFor={`proj-github-${entry.id}`}>
+                                GitHub URL (optional)
+                              </label>
+                              <input
+                                id={`proj-github-${entry.id}`}
+                                type="url"
+                                className="input"
+                                placeholder="https://github.com/user/repo"
+                                value={entry.githubUrl}
+                                onChange={(e) =>
+                                  updateProject(entry.id, { githubUrl: e.target.value })
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </section>
 
-          {/* Skills */}
+          {/* Skills (3 Categorized Tag Groups) */}
           <section className="form-section" aria-labelledby="sec-skills">
             <div className="form-section__header">
               <h2 className="form-section__title" id="sec-skills">
                 Skills
               </h2>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={handleSuggestSkills}
+                disabled={isSuggesting}
+              >
+                {isSuggesting && <Loader2 size={13} className="spin-icon" aria-hidden="true" />}
+                <span>{isSuggesting ? 'Suggesting...' : '✨ Suggest Skills'}</span>
+              </button>
             </div>
 
-            <div className="field-group">
-              <label className="field-label" htmlFor="resume-skills">
-                Comma-separated skills
-              </label>
-              <input
-                id="resume-skills"
-                type="text"
-                className="input"
-                placeholder="TypeScript, React, Node.js, PostgreSQL, Git"
-                value={resume.skills}
-                onChange={(e) => updateSkills(e.target.value)}
-              />
+            <div className="skill-groups">
+              {SKILL_CATEGORY_META.map((cat) => {
+                const count = resume.skills[cat.key].length;
+                return (
+                  <div key={cat.key} className="skill-group">
+                    <TagInput
+                      id={`skills-${cat.key}`}
+                      label={`${cat.label} (${count})`}
+                      tags={resume.skills[cat.key]}
+                      placeholder={cat.placeholder}
+                      onAdd={(tag) => addSkill(cat.key, tag)}
+                      onRemove={(tag) => removeSkill(cat.key, tag)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </section>
 

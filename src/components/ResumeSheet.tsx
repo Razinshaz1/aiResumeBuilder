@@ -1,5 +1,10 @@
-import type { ResumeData, ResumeTemplate } from '../types/resume';
-import { parseSkills } from '../utils/atsScoring';
+import { ExternalLink, Github } from 'lucide-react';
+import {
+  SKILL_CATEGORY_META,
+  getAllSkills,
+  type ResumeData,
+  type ResumeTemplate,
+} from '../types/resume';
 
 interface ResumeSheetProps {
   data: ResumeData;
@@ -45,10 +50,18 @@ export function ResumeSheet({
   );
 
   const filledProjects = projects.filter(
-    (p) => hasText(p.name) || hasText(p.stack) || hasText(p.link) || hasText(p.description)
+    (p) =>
+      hasText(p.title) ||
+      p.techStack.length > 0 ||
+      hasText(p.liveUrl) ||
+      hasText(p.githubUrl) ||
+      hasText(p.description)
   );
 
-  const skillItems = parseSkills(skills);
+  const skillItems = getAllSkills(skills);
+  const filledSkillGroups = SKILL_CATEGORY_META.filter(
+    (cat) => skills[cat.key].length > 0
+  );
 
   const linkItems = [
     hasText(links.github) ? { label: 'GitHub', value: links.github.trim() } : null,
@@ -171,31 +184,80 @@ export function ResumeSheet({
           {filledProjects.length > 0 && (
             <section className="resume-section">
               <h3 className="resume-section__heading">Projects</h3>
-              {filledProjects.map((proj) => (
-                <div key={proj.id} className="resume-entry">
-                  <div className="resume-entry__top">
-                    <span className="resume-entry__title">
-                      {proj.name.trim() || 'Project'}
-                    </span>
-                    {hasText(proj.stack) && (
-                      <span className="resume-entry__meta">{proj.stack}</span>
+              <div className="preview-project-grid">
+                {filledProjects.map((proj) => (
+                  <div key={proj.id} className="preview-project-card resume-entry">
+                    <div className="preview-project-card__top">
+                      <span className="resume-entry__title">
+                        {proj.title.trim() || 'Untitled Project'}
+                      </span>
+
+                      {(hasText(proj.liveUrl) || hasText(proj.githubUrl)) && (
+                        <div className="preview-project-links">
+                          {hasText(proj.liveUrl) && (
+                            <a
+                              href={proj.liveUrl.trim()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="preview-project-icon-link"
+                              aria-label={`${proj.title.trim() || 'Project'} Live URL`}
+                              title={proj.liveUrl.trim()}
+                            >
+                              <ExternalLink size={13} aria-hidden="true" />
+                            </a>
+                          )}
+                          {hasText(proj.githubUrl) && (
+                            <a
+                              href={proj.githubUrl.trim()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="preview-project-icon-link"
+                              aria-label={`${proj.title.trim() || 'Project'} GitHub URL`}
+                              title={proj.githubUrl.trim()}
+                            >
+                              <Github size={13} aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {hasText(proj.description) && (
+                      <p className="resume-summary">{proj.description}</p>
+                    )}
+
+                    {proj.techStack.length > 0 && (
+                      <div className="preview-pill-row">
+                        {proj.techStack.map((tech) => (
+                          <span key={tech} className="preview-pill">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  {hasText(proj.link) && (
-                    <div className="resume-entry__link">{proj.link}</div>
-                  )}
-                  {hasText(proj.description) && (
-                    <p className="resume-summary">{proj.description}</p>
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
             </section>
           )}
 
-          {skillItems.length > 0 && (
+          {filledSkillGroups.length > 0 && (
             <section className="resume-section">
               <h3 className="resume-section__heading">Skills</h3>
-              <p className="resume-skills">{skillItems.join(' · ')}</p>
+              <div className="preview-skill-groups">
+                {filledSkillGroups.map((cat) => (
+                  <div key={cat.key} className="preview-skill-group">
+                    <span className="preview-skill-group__label">{cat.label}</span>
+                    <div className="preview-pill-row">
+                      {skills[cat.key].map((skill) => (
+                        <span key={skill} className="preview-pill">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
 

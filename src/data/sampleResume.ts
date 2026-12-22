@@ -42,22 +42,28 @@ export const SAMPLE_RESUME: ResumeData = {
   projects: [
     {
       id: 'proj-sample-1',
-      name: 'Trackline',
-      stack: 'React, TypeScript, Vite',
-      link: 'https://github.com/aaravmehta/trackline',
+      title: 'Trackline',
       description:
-        'Structured project tracker featuring sequential step gating, local persistence, and printable summary views.',
+        'Built a structured project tracker with sequential step gating, local persistence, and printable summary views.',
+      techStack: ['React', 'TypeScript', 'Vite'],
+      liveUrl: 'https://trackline.example.com',
+      githubUrl: 'https://github.com/aaravmehta/trackline',
     },
     {
       id: 'proj-sample-2',
-      name: 'Briefnote',
-      stack: 'TypeScript, Node.js, PostgreSQL',
-      link: 'https://github.com/aaravmehta/briefnote',
+      title: 'Briefnote',
       description:
-        'Minimalist markdown workspace designed for engineering specs and long-form technical writing.',
+        'Created a minimalist markdown workspace designed for engineering specs and long-form technical writing.',
+      techStack: ['TypeScript', 'Node.js', 'PostgreSQL'],
+      liveUrl: '',
+      githubUrl: 'https://github.com/aaravmehta/briefnote',
     },
   ],
-  skills: 'TypeScript, JavaScript, React, Vite, HTML, CSS, Node.js, PostgreSQL, Git, REST APIs',
+  skills: {
+    technical: ['TypeScript', 'JavaScript', 'React', 'Node.js', 'PostgreSQL', 'REST APIs'],
+    soft: ['Problem Solving', 'Cross-functional Collaboration'],
+    tools: ['Git', 'Vite', 'HTML & CSS'],
+  },
   links: {
     github: 'https://github.com/aaravmehta',
     linkedin: 'https://linkedin.com/in/aaravmehta',
