@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Check, Copy, Download, Printer, X } from 'lucide-react';
 import { AppNav } from '../components/AppNav';
+import { AtsCircleCard } from '../components/AtsCircleCard';
 import { ResumeSheet } from '../components/ResumeSheet';
 import { TemplatePicker } from '../components/TemplatePicker';
 import { useResume } from '../store/ResumeContext';
+import { calculateAtsScore } from '../utils/atsScoring';
 import { formatResumeAsText, getExportWarnings } from '../utils/resumeExport';
 
 export function PreviewPage() {
@@ -15,6 +17,7 @@ export function PreviewPage() {
 
   const exportValidation = useMemo(() => getExportWarnings(resume), [resume]);
   const plainText = useMemo(() => formatResumeAsText(resume), [resume]);
+  const atsReport = useMemo(() => calculateAtsScore(resume), [resume]);
 
   useEffect(() => {
     return () => {
@@ -87,6 +90,10 @@ export function PreviewPage() {
               Edit in Builder
             </Link>
           </div>
+        </div>
+
+        <div className="preview-picker-wrap no-print">
+          <AtsCircleCard report={atsReport} />
         </div>
 
         <div className="preview-picker-wrap no-print">

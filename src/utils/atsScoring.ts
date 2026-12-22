@@ -8,20 +8,35 @@ export interface AtsCheckResult {
   suggestion: string;
 }
 
+export type AtsTierId = 'needs-work' | 'getting-there' | 'strong';
+
+export interface AtsTierInfo {
+  id: AtsTierId;
+  label: 'Needs Work' | 'Getting There' | 'Strong Resume';
+  color: string;
+  bg: string;
+  border: string;
+}
+
 export interface AtsScoreReport {
   score: number;
   maxConfiguredPoints: number;
   passedCount: number;
   totalChecks: number;
+  tier: AtsTierInfo;
+  summaryCharCount: number;
   summaryWordCount: number;
   projectCount: number;
   experienceCount: number;
+  experienceWithBulletsCount: number;
+  educationCount: number;
   skillCount: number;
   hasImpactMetric: boolean;
   hasLink: boolean;
-  hasCompleteEducation: boolean;
+  hasSummaryActionVerb: boolean;
   checks: AtsCheckResult[];
   suggestions: string[];
+  missingChecks: AtsCheckResult[];
 }
 
 function hasText(value: string): boolean {
@@ -47,41 +62,76 @@ export function hasMeasurableMetric(text: string): boolean {
   return IMPACT_METRIC_PATTERN.test(text);
 }
 
+export const SUMMARY_ACTION_VERBS = [
+  'built',
+  'led',
+  'designed',
+  'improved',
+  'developed',
+  'implemented',
+  'created',
+  'optimized',
+  'automated',
+  'managed',
+  'launched',
+  'delivered',
+  'scaled',
+  'reduced',
+  'increased',
+  'architected',
+  'engineered',
+] as const;
+
+const SUMMARY_ACTION_VERB_PATTERN = new RegExp(
+  `\\b(?:${SUMMARY_ACTION_VERBS.join('|')})\\b`,
+  'i'
+);
+
+export function getScoreTier(score: number): AtsTierInfo {
+  if (score <= 40) {
+    return {
+      id: 'needs-work',
+      label: 'Needs Work',
+      color: '#b91c1c',
+      bg: '#fef2f2',
+      border: '#fecaca',
+    };
+  }
+  if (score <= 70) {
+    return {
+      id: 'getting-there',
+      label: 'Getting There',
+      color: '#b45309',
+      bg: '#fffbeb',
+      border: '#fde68a',
+    };
+  }
+  return {
+    id: 'strong',
+    label: 'Strong Resume',
+    color: '#15803d',
+    bg: '#f0fdf4',
+    border: '#bbf7d0',
+  };
+}
+
 export function getTopImprovements(report: AtsScoreReport): string[] {
-  const items: string[] = [];
-
-  if (report.projectCount < 2) {
-    items.push('Add at least 2 projects to strengthen proof of work.');
-  }
-  if (!report.hasImpactMetric) {
-    items.push('Add measurable impact (numbers, %, or metrics) in your bullets.');
-  }
-  if (report.summaryWordCount < 40) {
-    items.push('Expand your summary to 40–120 words for stronger positioning.');
-  }
-  if (report.skillCount < 8) {
-    items.push('Expand your skills list to at least 8 relevant items.');
-  }
-  if (report.experienceCount < 1) {
-    items.push('Add experience, internship, or substantive project work.');
-  }
-
-  return items.slice(0, 3);
+  return report.missingChecks.slice(0, 3).map((item) => item.suggestion);
 }
 
 export function calculateAtsScore(resume: ResumeData): AtsScoreReport {
-  const summaryWordCount = countWords(resume.summary);
-  const summaryPassed = summaryWordCount >= 40 && summaryWordCount <= 120;
+  const hasName = hasText(resume.personal.name);
+  const hasEmail = hasText(resume.personal.email);
+  const hasPhone = hasText(resume.personal.phone);
+  const hasLinkedIn = hasText(resume.links.linkedin);
+  const hasGitHub = hasText(resume.links.github);
+  const hasLink = hasLinkedIn || hasGitHub;
 
-  const filledProjects = resume.projects.filter(
-    (p) =>
-      hasText(p.title) ||
-      p.techStack.length > 0 ||
-      hasText(p.liveUrl) ||
-      hasText(p.githubUrl) ||
-      hasText(p.description)
-  );
-  const projectsPassed = filledProjects.length >= 2;
+  const summaryTrimmed = resume.summary.trim();
+  const summaryCharCount = summaryTrimmed.length;
+  const summaryWordCount = countWords(summaryTrimmed);
+  const summaryLengthPassed = summaryCharCount > 50;
+  const hasSummaryActionVerb = SUMMARY_ACTION_VERB_PATTERN.test(summaryTrimmed);
 
   const filledExperience = resume.experience.filter(
     (e) =>
@@ -91,104 +141,149 @@ export function calculateAtsScore(resume: ResumeData): AtsScoreReport {
       hasText(e.location) ||
       hasText(e.highlights)
   );
-  const experiencePassed = filledExperience.length >= 1;
+  const experienceWithBulletsCount = resume.experience.filter((e) =>
+    e.highlights
+      .split('\n')
+      .map((line) => line.replace(/^[-•*\s]+/, '').trim())
+      .some((line) => line.length > 0)
+  ).length;
+  const experienceBulletsPassed = experienceWithBulletsCount >= 1;
+
+  const filledEducation = resume.education.filter(
+    (e) =>
+      hasText(e.school) ||
+      hasText(e.degree) ||
+      hasText(e.field) ||
+      hasText(e.dates) ||
+      hasText(e.location)
+  );
+  const educationPassed = filledEducation.length >= 1;
 
   const skillItems = getAllSkills(resume.skills);
-  const skillsPassed = skillItems.length >= 8;
+  const skillsPassed = skillItems.length >= 5;
 
-  const hasLink = hasText(resume.links.github) || hasText(resume.links.linkedin);
+  const filledProjects = resume.projects.filter(
+    (p) =>
+      hasText(p.title) ||
+      p.techStack.length > 0 ||
+      hasText(p.liveUrl) ||
+      hasText(p.githubUrl) ||
+      hasText(p.description)
+  );
+  const projectsPassed = filledProjects.length >= 1;
 
   const bulletCorpus = [
     ...resume.experience.map((e) => e.highlights),
     ...resume.projects.map((p) => p.description),
   ].join('\n');
-  const hasImpactMetric = IMPACT_METRIC_PATTERN.test(bulletCorpus);
+  const hasImpactMetric = hasMeasurableMetric(bulletCorpus);
 
-  const hasCompleteEducation = resume.education.some(
-    (edu) =>
-      hasText(edu.school) &&
-      hasText(edu.degree) &&
-      hasText(edu.field) &&
-      hasText(edu.dates) &&
-      hasText(edu.location)
-  );
-
-  // Ordered by impact so the top 3 missing checks surface first.
+  // Deterministic 11-rule scoring table (sums to exactly 100 points).
   const checks: AtsCheckResult[] = [
     {
+      id: 'name',
+      label: 'Full name provided',
+      points: 10,
+      passed: hasName,
+      suggestion: 'Add your full name (+10 points)',
+    },
+    {
+      id: 'email',
+      label: 'Email provided',
+      points: 10,
+      passed: hasEmail,
+      suggestion: 'Add your email address (+10 points)',
+    },
+    {
       id: 'summary-length',
-      label: 'Summary length (40–120 words)',
-      points: 15,
-      passed: summaryPassed,
-      suggestion: 'Write a stronger summary (40–120 words).',
-    },
-    {
-      id: 'impact-metrics',
-      label: 'Measurable impact in bullets',
-      points: 15,
-      passed: hasImpactMetric,
-      suggestion: 'Add measurable impact (numbers) in bullets.',
-    },
-    {
-      id: 'projects-count',
-      label: 'At least 2 projects',
+      label: 'Summary over 50 characters',
       points: 10,
-      passed: projectsPassed,
-      suggestion: 'Add at least 2 projects.',
+      passed: summaryLengthPassed,
+      suggestion: 'Add a professional summary (+10 points)',
     },
     {
-      id: 'experience-count',
-      label: 'At least 1 experience entry',
+      id: 'experience-bullets',
+      label: 'Experience entry with bullets',
+      points: 15,
+      passed: experienceBulletsPassed,
+      suggestion: 'Add at least 1 experience entry with bullets (+15 points)',
+    },
+    {
+      id: 'education',
+      label: 'At least 1 education entry',
       points: 10,
-      passed: experiencePassed,
-      suggestion: 'Add at least 1 experience entry.',
+      passed: educationPassed,
+      suggestion: 'Add at least 1 education entry (+10 points)',
     },
     {
-      id: 'skills-count',
-      label: 'At least 8 skills',
+      id: 'skills',
+      label: 'At least 5 skills added',
       points: 10,
       passed: skillsPassed,
-      suggestion: 'Add more skills (target 8+).',
+      suggestion: 'Add at least 5 skills (+10 points)',
     },
     {
-      id: 'profile-links',
-      label: 'GitHub or LinkedIn link',
+      id: 'projects',
+      label: 'At least 1 project added',
       points: 10,
-      passed: hasLink,
-      suggestion: 'Add a GitHub or LinkedIn link.',
+      passed: projectsPassed,
+      suggestion: 'Add at least 1 project (+10 points)',
     },
     {
-      id: 'education-complete',
-      label: 'Complete education entry',
+      id: 'phone',
+      label: 'Phone provided',
+      points: 5,
+      passed: hasPhone,
+      suggestion: 'Add your phone number (+5 points)',
+    },
+    {
+      id: 'linkedin',
+      label: 'LinkedIn provided',
+      points: 5,
+      passed: hasLinkedIn,
+      suggestion: 'Add your LinkedIn profile URL (+5 points)',
+    },
+    {
+      id: 'github',
+      label: 'GitHub provided',
+      points: 5,
+      passed: hasGitHub,
+      suggestion: 'Add your GitHub profile URL (+5 points)',
+    },
+    {
+      id: 'summary-action-verbs',
+      label: 'Summary includes action verbs',
       points: 10,
-      passed: hasCompleteEducation,
-      suggestion: 'Complete all fields in at least one education entry.',
+      passed: hasSummaryActionVerb,
+      suggestion: 'Add action verbs to your summary (e.g., built, led, designed, improved) (+10 points)',
     },
   ];
 
   const rawScore = checks.reduce((sum, item) => sum + (item.passed ? item.points : 0), 0);
-  const score = Math.min(100, rawScore);
+  const score = Math.min(100, Math.max(0, rawScore));
   const maxConfiguredPoints = checks.reduce((sum, item) => sum + item.points, 0);
   const passedCount = checks.filter((item) => item.passed).length;
-
-  const suggestions = checks
-    .filter((item) => !item.passed)
-    .slice(0, 3)
-    .map((item) => item.suggestion);
+  const missingChecks = checks.filter((item) => !item.passed);
+  const suggestions = missingChecks.map((item) => item.suggestion);
 
   return {
     score,
     maxConfiguredPoints,
     passedCount,
     totalChecks: checks.length,
+    tier: getScoreTier(score),
+    summaryCharCount,
     summaryWordCount,
     projectCount: filledProjects.length,
     experienceCount: filledExperience.length,
+    experienceWithBulletsCount,
+    educationCount: filledEducation.length,
     skillCount: skillItems.length,
     hasImpactMetric,
     hasLink,
-    hasCompleteEducation,
+    hasSummaryActionVerb,
     checks,
     suggestions,
+    missingChecks,
   };
 }

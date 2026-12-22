@@ -4,14 +4,8 @@ interface AtsScoreCardProps {
   report: AtsScoreReport;
 }
 
-function getToneClass(score: number): string {
-  if (score >= 70) return 'is-strong';
-  if (score >= 40) return 'is-mid';
-  return 'is-low';
-}
-
 export function AtsScoreCard({ report }: AtsScoreCardProps) {
-  const toneClass = getToneClass(report.score);
+  const { score, tier } = report;
   const improvements = getTopImprovements(report);
 
   return (
@@ -21,13 +15,25 @@ export function AtsScoreCard({ report }: AtsScoreCardProps) {
           <span className="ats-card__label" id="ats-score-heading">
             ATS Readiness Score
           </span>
-          <span className="ats-card__meta">
-            {report.passedCount} of {report.totalChecks} signals met
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              className="ats-tier-badge ats-tier-badge--sm"
+              style={{
+                color: tier.color,
+                backgroundColor: tier.bg,
+                borderColor: tier.border,
+              }}
+            >
+              {tier.label}
+            </span>
+            <span className="ats-card__meta">
+              {report.passedCount} of {report.totalChecks} checks met
+            </span>
+          </div>
         </div>
 
         <div className="ats-card__score" aria-live="polite">
-          <span className="ats-card__value">{report.score}</span>
+          <span className="ats-card__value">{score}</span>
           <span className="ats-card__denom">/ 100</span>
         </div>
       </div>
@@ -38,11 +44,14 @@ export function AtsScoreCard({ report }: AtsScoreCardProps) {
         aria-label="ATS Readiness Score"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={report.score}
+        aria-valuenow={score}
       >
         <div
-          className={`ats-meter__fill ${toneClass}`}
-          style={{ width: `${Math.max(0, Math.min(100, report.score))}%` }}
+          className="ats-meter__fill"
+          style={{
+            width: `${Math.max(0, Math.min(100, score))}%`,
+            backgroundColor: tier.color,
+          }}
         />
       </div>
 
@@ -56,8 +65,8 @@ export function AtsScoreCard({ report }: AtsScoreCardProps) {
           </ul>
         </div>
       ) : (
-        <p className="ats-complete-note">
-          All ATS v1 improvement checks are satisfied.
+        <p className="ats-complete-note" style={{ color: tier.color }}>
+          All 11 ATS resume checks are satisfied.
         </p>
       )}
     </section>

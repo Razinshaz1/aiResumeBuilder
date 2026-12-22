@@ -1502,6 +1502,120 @@
   color: var(--color-success);
 }
 
+/* Circular ATS Score Card on /preview */
+.ats-circle-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ats-circle-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ats-ring-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.ats-ring {
+  display: block;
+}
+
+.ats-ring__track {
+  stroke: #e8e5de;
+}
+
+.ats-ring__progress {
+  transition: stroke-dashoffset 260ms ease, stroke 200ms ease;
+}
+
+.ats-ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.ats-ring__score {
+  font-size: 1.65rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ats-ring__max {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-top: 3px;
+}
+
+.ats-circle-card__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ats-circle-card__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 500;
+  color: var(--color-text);
+  line-height: 1.15;
+}
+
+.ats-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+
+.ats-tier-badge--sm {
+  padding: 2px 8px;
+  font-size: 10.5px;
+}
+
+.ats-circle-card__meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.ats-circle-card__suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.ats-suggestions__list--full {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 6px 20px;
+}
+
 /* Preview Route (/preview) — strict minimal B&W chrome */
 .preview-page {
   flex: 1;
