@@ -1,5 +1,27 @@
 export type ResumeTemplate = 'classic' | 'modern' | 'minimal';
 
+export type ResumeColorThemeId = 'teal' | 'navy' | 'burgundy' | 'forest' | 'charcoal';
+
+export interface ResumeColorTheme {
+  id: ResumeColorThemeId;
+  label: string;
+  hsl: string;
+}
+
+export const RESUME_COLORS: ResumeColorTheme[] = [
+  { id: 'teal', label: 'Teal', hsl: 'hsl(168, 60%, 40%)' },
+  { id: 'navy', label: 'Navy', hsl: 'hsl(220, 60%, 35%)' },
+  { id: 'burgundy', label: 'Burgundy', hsl: 'hsl(345, 60%, 35%)' },
+  { id: 'forest', label: 'Forest', hsl: 'hsl(150, 50%, 30%)' },
+  { id: 'charcoal', label: 'Charcoal', hsl: 'hsl(0, 0%, 25%)' },
+];
+
+export const DEFAULT_RESUME_COLOR: ResumeColorThemeId = 'teal';
+
+export function getResumeColorHsl(id: ResumeColorThemeId): string {
+  return RESUME_COLORS.find((c) => c.id === id)?.hsl ?? RESUME_COLORS[0].hsl;
+}
+
 export interface PersonalInfo {
   name: string;
   email: string;

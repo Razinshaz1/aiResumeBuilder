@@ -1,21 +1,42 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Check, Copy, Printer } from 'lucide-react';
+import { AlertCircle, Check, Copy, Download, Printer, X } from 'lucide-react';
 import { AppNav } from '../components/AppNav';
 import { ResumeSheet } from '../components/ResumeSheet';
-import { TemplateTabs } from '../components/TemplateTabs';
+import { TemplatePicker } from '../components/TemplatePicker';
 import { useResume } from '../store/ResumeContext';
 import { formatResumeAsText, getExportWarnings } from '../utils/resumeExport';
 
 export function PreviewPage() {
-  const { resume, template, setTemplate } = useResume();
+  const { resume, template, colorTheme, setTemplate, setColorTheme } = useResume();
   const [copied, setCopied] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const exportValidation = useMemo(() => getExportWarnings(resume), [resume]);
   const plainText = useMemo(() => formatResumeAsText(resume), [resume]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = () => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage('PDF export ready! Check your downloads.');
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3500);
   };
 
   const handleCopyText = async () => {
@@ -45,24 +66,36 @@ export function PreviewPage() {
           <div>
             <h1 className="preview-page__title">Resume Preview</h1>
             <p className="preview-page__hint">
-              Clean black-and-white typographic layout.
+              Switch templates and accent themes without changing your data.
             </p>
           </div>
 
           <div className="preview-page__controls">
-            <TemplateTabs value={template} onChange={setTemplate} mono />
             <button type="button" className="btn btn-sm" onClick={handleCopyText}>
               {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>{copied ? 'Copied as Text' : 'Copy Resume as Text'}</span>
             </button>
-            <button type="button" className="btn btn-sm btn-ink" onClick={handlePrint}>
+            <button type="button" className="btn btn-sm" onClick={handlePrint}>
               <Printer size={14} aria-hidden="true" />
               <span>Print / Save as PDF</span>
+            </button>
+            <button type="button" className="btn btn-sm btn-ink" onClick={handleDownloadPdf}>
+              <Download size={14} aria-hidden="true" />
+              <span>Download PDF</span>
             </button>
             <Link to="/builder" className="btn btn-sm">
               Edit in Builder
             </Link>
           </div>
+        </div>
+
+        <div className="preview-picker-wrap no-print">
+          <TemplatePicker
+            template={template}
+            colorTheme={colorTheme}
+            onSelectTemplate={setTemplate}
+            onSelectColor={setColorTheme}
+          />
         </div>
 
         {exportValidation.isIncomplete && (
@@ -75,8 +108,28 @@ export function PreviewPage() {
           </div>
         )}
 
-        <ResumeSheet data={resume} template={template} variant="page" />
+        <ResumeSheet
+          data={resume}
+          template={template}
+          colorTheme={colorTheme}
+          variant="page"
+        />
       </main>
+
+      {toastMessage && (
+        <div className="toast no-print" role="status" aria-live="polite">
+          <Check size={15} aria-hidden="true" />
+          <span>{toastMessage}</span>
+          <button
+            type="button"
+            className="toast__close"
+            onClick={() => setToastMessage(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

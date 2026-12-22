@@ -8,7 +8,9 @@ import {
 } from 'react';
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
+  DEFAULT_RESUME_COLOR,
   EMPTY_RESUME,
+  RESUME_COLORS,
   SUGGESTED_SKILLS,
   createEmptyEducation,
   createEmptyExperience,
@@ -17,6 +19,7 @@ import {
   type ExperienceEntry,
   type PersonalInfo,
   type ProjectEntry,
+  type ResumeColorThemeId,
   type ResumeData,
   type ResumeLinks,
   type ResumeTemplate,
@@ -26,8 +29,22 @@ import {
 
 export const RESUME_STORAGE_KEY = 'resumeBuilderData';
 export const TEMPLATE_STORAGE_KEY = 'resumeTemplate';
+export const COLOR_STORAGE_KEY = 'resumeColor';
 
 const VALID_TEMPLATES: ResumeTemplate[] = ['classic', 'modern', 'minimal'];
+const VALID_COLOR_IDS = RESUME_COLORS.map((c) => c.id);
+
+function readStoredColor(): ResumeColorThemeId {
+  try {
+    const raw = window.localStorage.getItem(COLOR_STORAGE_KEY);
+    if (raw && VALID_COLOR_IDS.includes(raw as ResumeColorThemeId)) {
+      return raw as ResumeColorThemeId;
+    }
+  } catch {
+    // Ignore storage access errors gracefully.
+  }
+  return DEFAULT_RESUME_COLOR;
+}
 
 function readStoredTemplate(): ResumeTemplate {
   try {
@@ -210,8 +227,10 @@ function readStoredResume(): ResumeData {
 interface ResumeContextValue {
   resume: ResumeData;
   template: ResumeTemplate;
+  colorTheme: ResumeColorThemeId;
   lastSavedAt: string | null;
   setTemplate: (template: ResumeTemplate) => void;
+  setColorTheme: (color: ResumeColorThemeId) => void;
   updatePersonal: (patch: Partial<PersonalInfo>) => void;
   updateSummary: (summary: string) => void;
   addSkill: (category: SkillCategoryKey, skill: string) => void;
@@ -238,6 +257,7 @@ const ResumeContext = createContext<ResumeContextValue | null>(null);
 export function ResumeProvider({ children }: { children: ReactNode }) {
   const [resume, setResume] = useState<ResumeData>(() => readStoredResume());
   const [template, setTemplateState] = useState<ResumeTemplate>(() => readStoredTemplate());
+  const [colorTheme, setColorThemeState] = useState<ResumeColorThemeId>(() => readStoredColor());
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(() => {
     try {
       return window.localStorage.getItem(RESUME_STORAGE_KEY) ? new Date().toISOString() : null;
@@ -269,6 +289,19 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     setTemplateState(next);
   }, []);
 
+  // Persist selected color theme independently of resume content and scoring.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLOR_STORAGE_KEY, colorTheme);
+    } catch {
+      // Ignore storage access errors gracefully.
+    }
+  }, [colorTheme]);
+
+  const setColorTheme = useCallback((next: ResumeColorThemeId) => {
+    setColorThemeState(next);
+  }, []);
+
   // Keep multiple tabs synchronized if storage keys change externally.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
@@ -277,6 +310,9 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
       }
       if (event.key === TEMPLATE_STORAGE_KEY) {
         setTemplateState(readStoredTemplate());
+      }
+      if (event.key === COLOR_STORAGE_KEY) {
+        setColorThemeState(readStoredColor());
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -456,8 +492,10 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
       value={{
         resume,
         template,
+        colorTheme,
         lastSavedAt,
         setTemplate,
+        setColorTheme,
         updatePersonal,
         updateSummary,
         addSkill,

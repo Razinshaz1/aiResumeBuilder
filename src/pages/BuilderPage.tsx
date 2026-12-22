@@ -5,7 +5,7 @@ import { AppNav } from '../components/AppNav';
 import { AtsScoreCard } from '../components/AtsScoreCard';
 import { ResumeSheet } from '../components/ResumeSheet';
 import { TagInput } from '../components/TagInput';
-import { TemplateTabs } from '../components/TemplateTabs';
+import { TemplatePicker } from '../components/TemplatePicker';
 import { useResume } from '../store/ResumeContext';
 import { SKILL_CATEGORY_META } from '../types/resume';
 import { calculateAtsScore } from '../utils/atsScoring';
@@ -35,8 +35,10 @@ export function BuilderPage() {
   const {
     resume,
     template,
+    colorTheme,
     lastSavedAt,
     setTemplate,
+    setColorTheme,
     updatePersonal,
     updateSummary,
     addSkill,
@@ -679,16 +681,25 @@ export function BuilderPage() {
           <AtsScoreCard report={atsReport} />
 
           <div className="preview-toolbar">
-            <div className="preview-toolbar__group">
-              <span className="preview-toolbar__label">Live Preview</span>
-              <TemplateTabs value={template} onChange={setTemplate} />
-            </div>
+            <span className="preview-toolbar__label">Live Preview</span>
             <Link to="/preview" className="btn btn-sm">
               Open Full Preview
             </Link>
           </div>
 
-          <ResumeSheet data={resume} template={template} variant="embedded" />
+          <TemplatePicker
+            template={template}
+            colorTheme={colorTheme}
+            onSelectTemplate={setTemplate}
+            onSelectColor={setColorTheme}
+          />
+
+          <ResumeSheet
+            data={resume}
+            template={template}
+            colorTheme={colorTheme}
+            variant="embedded"
+          />
         </aside>
       </div>
     </div>
