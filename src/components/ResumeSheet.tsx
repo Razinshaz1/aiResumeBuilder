@@ -1,8 +1,9 @@
-import type { ResumeData } from '../types/resume';
+import type { ResumeData, ResumeTemplate } from '../types/resume';
 import { parseSkills } from '../utils/atsScoring';
 
 interface ResumeSheetProps {
   data: ResumeData;
+  template?: ResumeTemplate;
   variant?: 'embedded' | 'page';
 }
 
@@ -10,7 +11,11 @@ function hasText(value: string): boolean {
   return value.trim().length > 0;
 }
 
-export function ResumeSheet({ data, variant = 'embedded' }: ResumeSheetProps) {
+export function ResumeSheet({
+  data,
+  template = 'classic',
+  variant = 'embedded',
+}: ResumeSheetProps) {
   const { personal, summary, education, experience, projects, skills, links } = data;
 
   const hasName = hasText(personal.name);
@@ -61,8 +66,9 @@ export function ResumeSheet({ data, variant = 'embedded' }: ResumeSheetProps) {
 
   return (
     <article
-      className={`resume-sheet ${variant === 'page' ? 'resume-sheet--page' : ''}`}
-      aria-label="Resume preview"
+      className={`resume-sheet resume-template--${template} ${variant === 'page' ? 'resume-sheet--page' : ''}`}
+      data-template={template}
+      aria-label={`Resume preview (${template} template)`}
     >
       {!hasAnyContent ? (
         <div className="resume-empty">

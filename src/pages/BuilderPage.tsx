@@ -4,13 +4,37 @@ import { FileText, Plus, Trash2 } from 'lucide-react';
 import { AppNav } from '../components/AppNav';
 import { AtsScoreCard } from '../components/AtsScoreCard';
 import { ResumeSheet } from '../components/ResumeSheet';
+import { TemplateTabs } from '../components/TemplateTabs';
 import { useResume } from '../store/ResumeContext';
 import { calculateAtsScore } from '../utils/atsScoring';
+import { analyzeBullets } from '../utils/bulletGuidance';
+
+function BulletGuidance({ text, idPrefix }: { text: string; idPrefix: string }) {
+  const items = analyzeBullets(text);
+  if (items.length === 0) return null;
+
+  const lineCount = text.split('\n').filter((l) => l.trim().length > 0).length;
+
+  return (
+    <div className="bullet-guidance" aria-live="polite">
+      {items.map((item) => (
+        <p key={`${idPrefix}-${item.index}`} className="bullet-guidance__item">
+          {lineCount > 1 && (
+            <span className="bullet-guidance__num">Bullet {item.index}:</span>
+          )}{' '}
+          {item.suggestions.join(' ')}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 export function BuilderPage() {
   const {
     resume,
+    template,
     lastSavedAt,
+    setTemplate,
     updatePersonal,
     updateSummary,
     updateSkills,
@@ -359,6 +383,7 @@ export function BuilderPage() {
                     value={entry.highlights}
                     onChange={(e) => updateExperience(entry.id, { highlights: e.target.value })}
                   />
+                  <BulletGuidance text={entry.highlights} idPrefix={`exp-${entry.id}`} />
                 </div>
               </div>
             ))}
@@ -450,6 +475,7 @@ export function BuilderPage() {
                     value={entry.description}
                     onChange={(e) => updateProject(entry.id, { description: e.target.value })}
                   />
+                  <BulletGuidance text={entry.description} idPrefix={`proj-${entry.id}`} />
                 </div>
               </div>
             ))}
@@ -523,13 +549,16 @@ export function BuilderPage() {
           <AtsScoreCard report={atsReport} />
 
           <div className="preview-toolbar">
-            <span className="preview-toolbar__label">Live Preview</span>
+            <div className="preview-toolbar__group">
+              <span className="preview-toolbar__label">Live Preview</span>
+              <TemplateTabs value={template} onChange={setTemplate} />
+            </div>
             <Link to="/preview" className="btn btn-sm">
               Open Full Preview
             </Link>
           </div>
 
-          <ResumeSheet data={resume} variant="embedded" />
+          <ResumeSheet data={resume} template={template} variant="embedded" />
         </aside>
       </div>
     </div>

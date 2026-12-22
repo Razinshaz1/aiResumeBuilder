@@ -245,8 +245,16 @@
 
 .preview-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.preview-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -256,6 +264,209 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
+}
+
+/* Template Switcher Tabs (Classic / Modern / Minimal) */
+.template-tabs {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.template-tab {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background-color: transparent;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.template-tab:last-child {
+  border-right: none;
+}
+
+.template-tab:hover:not(.is-active) {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+}
+
+.template-tab.is-active {
+  background-color: var(--color-text);
+  color: #ffffff;
+}
+
+.template-tabs--mono {
+  border-color: #111111;
+  background-color: #ffffff;
+}
+
+.template-tabs--mono .template-tab {
+  color: #333333;
+  border-right-color: #d4d4d4;
+}
+
+.template-tabs--mono .template-tab:hover:not(.is-active) {
+  background-color: #f4f4f4;
+  color: #000000;
+}
+
+.template-tabs--mono .template-tab.is-active {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+/* Inline Bullet Guidance (calm, non-blocking) */
+.bullet-guidance {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 2px;
+}
+
+.bullet-guidance__item {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  max-width: none;
+}
+
+.bullet-guidance__num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* Preview bar controls */
+.preview-page__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Distinct B&W Template Variations (layout styling only — zero color) */
+
+/* 1. Classic — Centered serif editorial header, crisp rules */
+.resume-template--classic .resume-header {
+  align-items: center;
+  text-align: center;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: var(--space-2);
+}
+
+.resume-template--classic .resume-contact {
+  justify-content: center;
+}
+
+.resume-template--classic .resume-section__heading {
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid #111111;
+}
+
+/* 2. Modern — Left-aligned bold sans header, subtle monochrome band & left-rule headings */
+.resume-template--modern {
+  gap: 20px;
+}
+
+.resume-template--modern .resume-header {
+  background-color: #f6f6f6;
+  padding: var(--space-3);
+  border-bottom: 2px solid #000000;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.resume-template--modern .resume-name {
+  font-family: var(--font-sans);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.resume-template--modern .resume-section__heading {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  border-bottom: none;
+  border-left: 3px solid #000000;
+  padding: 2px 0 2px 10px;
+}
+
+.resume-template--modern .resume-entry__title {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.resume-template--modern .resume-entry__meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.resume-template--modern .resume-skills {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+/* 3. Minimal — Airy Swiss typography, zero heavy borders */
+.resume-template--minimal {
+  gap: 28px;
+}
+
+.resume-template--minimal .resume-header {
+  border-bottom: 1px solid #e5e5e5;
+  padding-bottom: var(--space-2);
+  gap: 6px;
+}
+
+.resume-template--minimal .resume-name {
+  font-family: var(--font-serif);
+  font-size: 2.15rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.resume-template--minimal .resume-contact {
+  font-size: 0.78rem;
+  color: #444444;
+}
+
+.resume-template--minimal .resume-section__heading {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: #444444;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.resume-template--minimal .resume-entry {
+  gap: 3px;
+}
+
+.resume-template--minimal .resume-entry__title {
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.resume-template--minimal .resume-summary {
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: #222222;
 }
 
 /* Builder form cards */

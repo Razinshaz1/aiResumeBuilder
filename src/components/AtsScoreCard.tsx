@@ -1,4 +1,4 @@
-import type { AtsScoreReport } from '../utils/atsScoring';
+import { getTopImprovements, type AtsScoreReport } from '../utils/atsScoring';
 
 interface AtsScoreCardProps {
   report: AtsScoreReport;
@@ -12,6 +12,7 @@ function getToneClass(score: number): string {
 
 export function AtsScoreCard({ report }: AtsScoreCardProps) {
   const toneClass = getToneClass(report.score);
+  const improvements = getTopImprovements(report);
 
   return (
     <section className="ats-card" aria-labelledby="ats-score-heading">
@@ -45,18 +46,18 @@ export function AtsScoreCard({ report }: AtsScoreCardProps) {
         />
       </div>
 
-      {report.suggestions.length > 0 ? (
+      {improvements.length > 0 ? (
         <div className="ats-suggestions">
-          <span className="ats-suggestions__label">Suggestions</span>
+          <span className="ats-suggestions__label">Top 3 Improvements</span>
           <ul className="ats-suggestions__list">
-            {report.suggestions.map((item) => (
+            {improvements.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         </div>
       ) : (
         <p className="ats-complete-note">
-          All ATS v1 checklist signals are satisfied.
+          All ATS v1 improvement checks are satisfied.
         </p>
       )}
     </section>

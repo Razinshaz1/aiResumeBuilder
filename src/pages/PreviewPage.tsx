@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
 import { ResumeSheet } from '../components/ResumeSheet';
+import { TemplateTabs } from '../components/TemplateTabs';
 import { useResume } from '../store/ResumeContext';
 
 export function PreviewPage() {
-  const { resume } = useResume();
+  const { resume, template, setTemplate } = useResume();
 
   return (
     <div className="app-shell" style={{ backgroundColor: '#ffffff' }}>
@@ -19,12 +20,15 @@ export function PreviewPage() {
             </p>
           </div>
 
-          <Link to="/builder" className="btn btn-sm">
-            Edit in Builder
-          </Link>
+          <div className="preview-page__controls">
+            <TemplateTabs value={template} onChange={setTemplate} mono />
+            <Link to="/builder" className="btn btn-sm">
+              Edit in Builder
+            </Link>
+          </div>
         </div>
 
-        <ResumeSheet data={resume} variant="page" />
+        <ResumeSheet data={resume} template={template} variant="page" />
       </main>
     </div>
   );

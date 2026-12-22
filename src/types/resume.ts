@@ -1,3 +1,5 @@
+export type ResumeTemplate = 'classic' | 'modern' | 'minimal';
+
 export interface PersonalInfo {
   name: string;
   email: string;

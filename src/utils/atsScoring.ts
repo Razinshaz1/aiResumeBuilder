@@ -41,7 +41,33 @@ export function parseSkills(skills: string): string[] {
     .filter(Boolean);
 }
 
-const IMPACT_METRIC_PATTERN = /\b\d+(?:[.,]\d+)?\s*(?:%|k|K|m|M|x|X|\+)?|\$\s*\d+/;
+export const IMPACT_METRIC_PATTERN = /\b\d+(?:[.,]\d+)?\s*(?:%|k|K|m|M|x|X|\+)?|\$\s*\d+/;
+
+export function hasMeasurableMetric(text: string): boolean {
+  return IMPACT_METRIC_PATTERN.test(text);
+}
+
+export function getTopImprovements(report: AtsScoreReport): string[] {
+  const items: string[] = [];
+
+  if (report.projectCount < 2) {
+    items.push('Add at least 2 projects to strengthen proof of work.');
+  }
+  if (!report.hasImpactMetric) {
+    items.push('Add measurable impact (numbers, %, or metrics) in your bullets.');
+  }
+  if (report.summaryWordCount < 40) {
+    items.push('Expand your summary to 40–120 words for stronger positioning.');
+  }
+  if (report.skillCount < 8) {
+    items.push('Expand your skills list to at least 8 relevant items.');
+  }
+  if (report.experienceCount < 1) {
+    items.push('Add experience, internship, or substantive project work.');
+  }
+
+  return items.slice(0, 3);
+}
 
 export function calculateAtsScore(resume: ResumeData): AtsScoreReport {
   const summaryWordCount = countWords(resume.summary);
