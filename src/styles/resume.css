@@ -472,6 +472,177 @@
   border-radius: 1px;
 }
 
+.resume-empty {
+  padding: var(--space-5) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-1);
+}
+
+.resume-empty__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: #111111;
+}
+
+.resume-empty__desc {
+  font-size: var(--text-sm);
+  color: #555555;
+  max-width: 380px;
+}
+
+.resume-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: #111111;
+}
+
+.resume-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.resume-link-row__label {
+  font-weight: 600;
+  color: #000000;
+}
+
+.resume-link-row__value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #222222;
+  word-break: break-all;
+}
+
+/* Autosave indicator */
+.autosave-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding-right: var(--space-1);
+}
+
+/* ATS Readiness Score card — calm flat editorial styling */
+.ats-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ats-card__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ats-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ats-card__label {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.ats-card__meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.ats-card__score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.ats-card__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ats-card__denom {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.ats-meter {
+  width: 100%;
+  height: 8px;
+  background-color: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.ats-meter__fill {
+  height: 100%;
+  background-color: var(--color-accent);
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.ats-meter__fill.is-mid {
+  background-color: var(--color-text);
+}
+
+.ats-meter__fill.is-strong {
+  background-color: var(--color-success);
+}
+
+.ats-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.ats-suggestions__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+.ats-suggestions__list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.ats-complete-note {
+  margin: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-success);
+}
+
 /* Preview Route (/preview) — strict minimal B&W chrome */
 .preview-page {
   flex: 1;

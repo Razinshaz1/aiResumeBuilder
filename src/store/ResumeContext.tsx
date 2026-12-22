@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
   EMPTY_RESUME,
@@ -13,8 +20,100 @@ import {
   type ResumeLinks,
 } from '../types/resume';
 
+export const RESUME_STORAGE_KEY = 'resumeBuilderData';
+
+function cloneEmptyResume(): ResumeData {
+  return {
+    personal: { ...EMPTY_RESUME.personal },
+    summary: EMPTY_RESUME.summary,
+    education: EMPTY_RESUME.education.map((e) => ({ ...e })),
+    experience: EMPTY_RESUME.experience.map((e) => ({ ...e })),
+    projects: EMPTY_RESUME.projects.map((p) => ({ ...p })),
+    skills: EMPTY_RESUME.skills,
+    links: { ...EMPTY_RESUME.links },
+  };
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function normalizeResumeData(raw: unknown): ResumeData {
+  if (!raw || typeof raw !== 'object') {
+    return cloneEmptyResume();
+  }
+
+  const obj = raw as Partial<ResumeData>;
+  const personal = obj.personal && typeof obj.personal === 'object' ? obj.personal : EMPTY_RESUME.personal;
+  const links = obj.links && typeof obj.links === 'object' ? obj.links : EMPTY_RESUME.links;
+
+  const education =
+    Array.isArray(obj.education) && obj.education.length > 0
+      ? obj.education.map((entry, idx) => ({
+          id: asString(entry?.id) || `edu-restored-${idx}`,
+          school: asString(entry?.school),
+          degree: asString(entry?.degree),
+          field: asString(entry?.field),
+          dates: asString(entry?.dates),
+          location: asString(entry?.location),
+        }))
+      : EMPTY_RESUME.education.map((e) => ({ ...e }));
+
+  const experience =
+    Array.isArray(obj.experience) && obj.experience.length > 0
+      ? obj.experience.map((entry, idx) => ({
+          id: asString(entry?.id) || `exp-restored-${idx}`,
+          company: asString(entry?.company),
+          role: asString(entry?.role),
+          dates: asString(entry?.dates),
+          location: asString(entry?.location),
+          highlights: asString(entry?.highlights),
+        }))
+      : EMPTY_RESUME.experience.map((e) => ({ ...e }));
+
+  const projects =
+    Array.isArray(obj.projects) && obj.projects.length > 0
+      ? obj.projects.map((entry, idx) => ({
+          id: asString(entry?.id) || `proj-restored-${idx}`,
+          name: asString(entry?.name),
+          stack: asString(entry?.stack),
+          link: asString(entry?.link),
+          description: asString(entry?.description),
+        }))
+      : EMPTY_RESUME.projects.map((p) => ({ ...p }));
+
+  return {
+    personal: {
+      name: asString(personal.name),
+      email: asString(personal.email),
+      phone: asString(personal.phone),
+      location: asString(personal.location),
+    },
+    summary: asString(obj.summary),
+    education,
+    experience,
+    projects,
+    skills: asString(obj.skills),
+    links: {
+      github: asString(links.github),
+      linkedin: asString(links.linkedin),
+    },
+  };
+}
+
+function readStoredResume(): ResumeData {
+  try {
+    const raw = window.localStorage.getItem(RESUME_STORAGE_KEY);
+    if (!raw) return cloneEmptyResume();
+    return normalizeResumeData(JSON.parse(raw));
+  } catch {
+    return cloneEmptyResume();
+  }
+}
+
 interface ResumeContextValue {
   resume: ResumeData;
+  lastSavedAt: string | null;
   updatePersonal: (patch: Partial<PersonalInfo>) => void;
   updateSummary: (summary: string) => void;
   updateSkills: (skills: string) => void;
@@ -35,7 +134,35 @@ interface ResumeContextValue {
 const ResumeContext = createContext<ResumeContextValue | null>(null);
 
 export function ResumeProvider({ children }: { children: ReactNode }) {
-  const [resume, setResume] = useState<ResumeData>(EMPTY_RESUME);
+  const [resume, setResume] = useState<ResumeData>(() => readStoredResume());
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(RESUME_STORAGE_KEY) ? new Date().toISOString() : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Auto-save every form field and section to localStorage under `resumeBuilderData`.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(RESUME_STORAGE_KEY, JSON.stringify(resume));
+      setLastSavedAt(new Date().toISOString());
+    } catch {
+      // Ignore storage quota/access errors gracefully.
+    }
+  }, [resume]);
+
+  // Keep multiple tabs synchronized if `resumeBuilderData` changes externally.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === RESUME_STORAGE_KEY) {
+        setResume(readStoredResume());
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const updatePersonal = useCallback((patch: Partial<PersonalInfo>) => {
     setResume((prev) => ({
@@ -135,13 +262,14 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearResume = useCallback(() => {
-    setResume(EMPTY_RESUME);
+    setResume(cloneEmptyResume());
   }, []);
 
   return (
     <ResumeContext.Provider
       value={{
         resume,
+        lastSavedAt,
         updatePersonal,
         updateSummary,
         updateSkills,

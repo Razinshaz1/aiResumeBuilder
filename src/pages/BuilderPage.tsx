@@ -1,12 +1,16 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, Plus, Trash2 } from 'lucide-react';
 import { AppNav } from '../components/AppNav';
+import { AtsScoreCard } from '../components/AtsScoreCard';
 import { ResumeSheet } from '../components/ResumeSheet';
 import { useResume } from '../store/ResumeContext';
+import { calculateAtsScore } from '../utils/atsScoring';
 
 export function BuilderPage() {
   const {
     resume,
+    lastSavedAt,
     updatePersonal,
     updateSummary,
     updateSkills,
@@ -24,6 +28,8 @@ export function BuilderPage() {
     clearResume,
   } = useResume();
 
+  const atsReport = useMemo(() => calculateAtsScore(resume), [resume]);
+
   return (
     <div className="app-shell">
       <AppNav />
@@ -39,6 +45,11 @@ export function BuilderPage() {
           </div>
 
           <div className="builder-header__actions">
+            {lastSavedAt && (
+              <span className="autosave-status" aria-live="polite">
+                Auto-saved
+              </span>
+            )}
             <button type="button" className="btn" onClick={clearResume}>
               Clear
             </button>
@@ -507,8 +518,10 @@ export function BuilderPage() {
           </section>
         </main>
 
-        {/* Right column — Live Preview panel */}
-        <aside className="builder-preview-col" aria-label="Live resume preview">
+        {/* Right column — ATS Score + Live Preview panel */}
+        <aside className="builder-preview-col" aria-label="ATS score and live resume preview">
+          <AtsScoreCard report={atsReport} />
+
           <div className="preview-toolbar">
             <span className="preview-toolbar__label">Live Preview</span>
             <Link to="/preview" className="btn btn-sm">
