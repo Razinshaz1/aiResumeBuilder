@@ -538,6 +538,9 @@
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .resume-sheet--page {
@@ -632,12 +635,15 @@
   font-size: 1rem;
   font-weight: 600;
   color: #000000;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .resume-entry__meta {
   font-size: 0.75rem;
   color: #333333;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .resume-entry__sub {
@@ -653,6 +659,8 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: #222222;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .resume-bullets {
@@ -888,6 +896,97 @@
 .preview-page__hint {
   font-size: var(--text-xs);
   color: #555555;
+}
+
+/* Calm monochrome validation warning banner on /preview (non-blocking) */
+.export-warning {
+  width: 100%;
+  max-width: 816px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: 12px var(--space-2);
+  background-color: #f7f7f7;
+  border: 1px solid #d4d4d4;
+  border-left: 3px solid #111111;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: #222222;
+}
+
+/* Print / Save as PDF — strict white background, zero chrome, clean breaks */
+@page {
+  margin: 14mm 14mm;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .app-shell,
+  .app-shell--preview,
+  .preview-page {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .no-print,
+  .app-nav,
+  .preview-page__bar,
+  .export-warning {
+    display: none !important;
+  }
+
+  .resume-sheet,
+  .resume-sheet--page {
+    border: none !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .resume-template--modern .resume-header {
+    background-color: #ffffff !important;
+    padding: 0 0 16px 0 !important;
+  }
+
+  .resume-section__heading {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .resume-header,
+  .resume-entry,
+  .resume-bullets li,
+  .resume-link-list {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .resume-entry,
+  .resume-bullets {
+    orphans: 2;
+    widows: 2;
+  }
+
+  .resume-section {
+    break-inside: auto;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* Proof Route (/proof) */
